@@ -1,0 +1,6 @@
+{
+    "web": {
+        "web_duck_ai__proof_timeout": "Duck.ai: Wartezeit auf eine Antwort (Millisekunden)",
+        "web_duck_ai__proof_timeout_help": "Wie lange ein Duck.ai-Zug wartet, bis die Seite ihre Anfrage belegt und antwortet, bevor der Zug endet. Gilt ab dem nächsten Start des Plugins."
+    }
+}

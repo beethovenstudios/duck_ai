@@ -1,0 +1,6 @@
+{
+  "models": [
+    { "id": "tinfoil/gemma4-31b", "label": "Gemma 4 31B", "register": "duck-ai-gemma4-31b", "roles": ["web/operator"] },
+    { "id": "gpt-6-luna", "label": "GPT-6 Luna", "register": "duck-ai-gpt-6-luna", "roles": ["web/operator"] }
+  ]
+}

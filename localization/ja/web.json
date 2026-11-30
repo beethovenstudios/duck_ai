@@ -1,0 +1,6 @@
+{
+    "web": {
+        "web_duck_ai__proof_timeout": "Duck.ai: 応答を待つ時間(ミリ秒)",
+        "web_duck_ai__proof_timeout_help": "Duck.ai のターンが、ページが要求を証明して応答するまで待つ時間です。この時間を過ぎるとターンは終わります。次にプラグインが起動したときから有効です。"
+    }
+}

@@ -1,0 +1,6 @@
+{
+    "web": {
+        "web_duck_ai__proof_timeout": "Duck.ai: 응답 대기 시간(밀리초)",
+        "web_duck_ai__proof_timeout_help": "Duck.ai 턴이 페이지가 요청을 증명하고 응답할 때까지 기다리는 시간입니다. 이 시간이 지나면 턴이 끝납니다. 플러그인을 다음에 시작할 때부터 적용됩니다."
+    }
+}

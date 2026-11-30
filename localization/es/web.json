@@ -1,0 +1,6 @@
+{
+    "web": {
+        "web_duck_ai__proof_timeout": "Duck.ai: tiempo de espera de una respuesta (milisegundos)",
+        "web_duck_ai__proof_timeout_help": "Cuánto espera un turno de Duck.ai a que la página pruebe su petición y responda antes de que el turno termine. Se aplica en el próximo inicio del plugin."
+    }
+}

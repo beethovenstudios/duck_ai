@@ -1,0 +1,9 @@
+{
+  "proof_timeout_ms": {
+    "value": 60000,
+    "min": 5000,
+    "max": 600000,
+    "label_key": "web_duck_ai__proof_timeout",
+    "help_key": "web_duck_ai__proof_timeout_help"
+  }
+}

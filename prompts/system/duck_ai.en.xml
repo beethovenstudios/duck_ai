@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bvn-prompt>
+  <bvn-section id="duck_ai.notice.title" agents="web"><p>Use Duck.ai for the web command?</p></bvn-section>
+  <bvn-section id="duck_ai.notice.body" agents="web"><p>Duck.ai is reached through its public page, with no account and no key. What a Duck.ai route is sent goes to Duck.ai under its privacy terms. Its terms prohibit automated querying and may end your access to it, so these routes serve the web command alone, one question at a time, and are never used for coding. Beethoven does nothing to avoid a limit: when Duck.ai says too many requests, the turn ends and the work moves to another route. A Gemma route's web searches leave Tinfoil, where Gemma runs, for DuckDuckGo's search; your yes is the standing consent to that search, and Beethoven presses the site's own approval for it each time.</p></bvn-section>
+  <bvn-section id="duck_ai.notice.yes" agents="web"><p>Use it</p></bvn-section>
+  <bvn-section id="duck_ai.notice.no" agents="web"><p>Do not use it</p></bvn-section>
+  <bvn-section id="duck_ai.needs_notice" agents="web"><p>Duck.ai is off until you read its notice and accept it. Press Log in to read the notice.</p></bvn-section>
+  <bvn-section id="duck_ai.no_browser" agents="web"><p>Duck.ai needs the browser helper, which cannot start on this machine, so it offers no route.</p></bvn-section>
+  <bvn-section id="duck_ai.ready" agents="web"><p>Duck.ai is on for the web command. No account is used.</p></bvn-section>
+  <bvn-section id="duck_ai.limit" agents="web"><p>Duck.ai says there have been too many requests. This turn ends here and nothing is retried.</p></bvn-section>
+  <bvn-section id="duck_ai.challenge" agents="web"><p>Duck.ai asked for a check that only a person can answer. This turn ends here and nothing is retried.</p></bvn-section>
+  <bvn-section id="duck_ai.sources" agents="web"><p>Sources:</p></bvn-section>
+  <bvn-section id="duck_ai.pending_other" agents="web"><p>Duck.ai stopped and asked for something this plugin does not answer:</p></bvn-section>
+  <bvn-section id="duck_ai.approval_missing" agents="web"><p>Duck.ai asked to approve its web search, and the page showed no control to approve it with.</p></bvn-section>
+</bvn-prompt>

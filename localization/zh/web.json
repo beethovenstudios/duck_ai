@@ -1,0 +1,6 @@
+{
+    "web": {
+        "web_duck_ai__proof_timeout": "Duck.ai:等待回答的时间(毫秒)",
+        "web_duck_ai__proof_timeout_help": "Duck.ai 一轮请求等待页面证明请求并给出回答的时间,超过后该轮结束。下次启动插件时生效。"
+    }
+}

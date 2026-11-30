@@ -1,0 +1,23 @@
+{
+  "manifest": 1,
+  "id": "duck_ai",
+  "name": "Duck.ai",
+  "version": "1.0.0",
+  "api": 1,
+  "entry": "main.js",
+  "memory_mb": 64,
+  "provides": {
+    "llm_style": { "styles": ["duck_ai"] },
+    "route_source": {},
+    "account": {}
+  },
+  "capabilities": {
+    "browser": { "origins": ["https://duck.ai"], "max_live": 1 },
+    "clock": {},
+    "dialog": {},
+    "prompts": {},
+    "config": {},
+    "database": [{ "area": "plugin_private", "access": "write" }],
+    "locale": { "prefix": "web_duck_ai__" }
+  }
+}
