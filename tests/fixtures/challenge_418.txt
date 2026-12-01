@@ -1,0 +1,2 @@
+: hand-written, not recorded from the site: the body that comes with a challenge
+{"type":"ERR_CHALLENGE","cd":{"challenge":"required"}}

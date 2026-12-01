@@ -1,0 +1,14 @@
+: hand-written from the outside project's reader of the stream, not recorded from the site; the live suite replaces it with a recording
+data: {"id":"rs_1","action":"success","created":1,"model":"gpt-4o-mini","role":"reasoning","state":"done","summaryText":[],"encryptedText":"AAAA","sourceUpstreamId":"u1","sourceModelId":"gpt-4o-mini"}
+
+data: {"action":"success","id":"chat-1","role":"assistant","message":"Hel","created":1,"model":"gpt-4o-mini"}
+
+data: {"action":"success","id":"chat-1","role":"assistant","message":"lo, ","created":1,"model":"gpt-4o-mini"}
+
+event: ping
+data: {"action":"title","title":"A greeting"}
+
+data: {"action":"success","id":"chat-1","role":"assistant","message":"world","created":1,"model":"gpt-4o-mini"}
+
+data: [DONE]
+

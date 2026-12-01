@@ -1,0 +1,2 @@
+: hand-written, not recorded from the site: the body that comes with a refusal for too many requests
+{"type":"ERR_RATE_LIMIT","cooldown":"60"}
