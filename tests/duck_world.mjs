@@ -105,14 +105,12 @@ export async function startDuck({ kv = {}, helper = true } = {}) {
   const watchers = [];
   const told = () => { for (let at = watchers.length - 1; at >= 0; at -= 1) if (watchers[at]()) watchers.splice(at, 1); };
   const browser = { opens: [], scripts: [], closes: [], admits: [] };
-  const dialogs = [];
   engine.onExit("browser", (frame) => {
     const kept = { open: browser.opens, script: browser.scripts, close: browser.closes, admit: browser.admits }[frame.op];
     kept?.push(frame);
     queueMicrotask(told);
     return { ok: true };
   });
-  engine.onExit("dialog", (frame) => { dialogs.push(frame); queueMicrotask(told); });
   try {
     await engine.load({ folder: pluginFolder, helper });
     // The plugin's key-value area exists once it is loaded: what the person answered earlier is seeded then.
@@ -125,12 +123,13 @@ export async function startDuck({ kv = {}, helper = true } = {}) {
   return {
     engine,
     browser,
-    dialogs,
+    /** The questions the plugin posted (the engine's own notices, in order). */
+    dialogs: engine.dialogs,
     /** Answers once the plugin has opened @p count pages / run @p count scripts / closed @p count pages / asked @p count dialogs. */
     opened: (count) => until(watchers, () => browser.opens.length >= count, `${count} page(s) opened`, () => engine.stop()),
     ran: (count) => until(watchers, () => browser.scripts.length >= count, `${count} script(s) run`, () => engine.stop()),
     closed: (count) => until(watchers, () => browser.closes.length >= count, `${count} page(s) closed`, () => engine.stop()),
-    asked: (count) => until(watchers, () => dialogs.length >= count, `${count} dialog(s) asked`, () => engine.stop()),
+    asked: (count) => engine.awaitDialogs(count),
     /** The page news the browser would send. */
     loaded: (session, status = 200) => say({ session, loaded: { status, url: "https://duck.ai/" } }),
     emit: (session, run, text) => say({ session, emit: { run, text } }),
