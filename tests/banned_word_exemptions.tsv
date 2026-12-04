@@ -1,0 +1,8 @@
+# The plugin's exemptions of the banned-word check. Columns, tab-separated:
+#   path    a file, or a directory prefix ending in /
+#   word    the one word this line excuses (case-insensitive)
+#   text    exact text, matched case-sensitively anywhere in the line; only the hits inside it
+#           are excused. Empty: the whole file.
+#   reason  why the text stays
+LICENSE	kind	ANY KIND	the Apache-2.0 licence's own legal text
+lib/turn.js	kind	action.kind	the site's own wire field `kind` of a pending action in duck.ai's stream (stream.js, pendingActions)
