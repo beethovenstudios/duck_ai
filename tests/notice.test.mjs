@@ -7,8 +7,10 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-import { models, packWords, sentence, startDuck } from "./duck_world.mjs";
+import { models, packWords, pluginFolder, sentence, startDuck } from "./duck_world.mjs";
 
 /** What a person who answered yes to the current notice has kept. */
 const ACCEPTED = { notice_answer: "yes", notice_version: "2" };
@@ -45,6 +47,22 @@ test("DuckAi.TheStatusSaysTheNoticeIsOwedAndOffersTheLoginAction", async () => {
   assert.equal(ready.login, false, JSON.stringify(ready));
   assert.equal(ready.state, "ready", JSON.stringify(ready));
   assert.deepEqual(ready.notice, [{ key: "web_duck_ai__ready" }], JSON.stringify(ready));
+
+  // Where no helper can start, the account says why in a notice of its own.
+  const without = await withDuck({ kv: ACCEPTED, helper: false }, status);
+  assert.deepEqual(without.notice, [{ key: "web_duck_ai__no_browser" }], JSON.stringify(without));
+
+  // The account's name and the notices the status names are keys of the plugin's own packs, held in every language the packs hold;
+  // the English words say what each state means.
+  const words = { web_duck_ai__display_name: "Duck.ai", web_duck_ai__needs_notice: "notice", web_duck_ai__no_browser: "browser helper", web_duck_ai__ready: "on for the web command" };
+  const named = new Set([owed.display_name, ...[owed, ready, without].flatMap((one) => one.notice.map((entry) => entry.key))]);
+  assert.deepEqual([...named].sort(), Object.keys(words).sort(), "the status names a key the packs are not checked for");
+  for (const [key, part] of Object.entries(words)) {
+    const packs = packWords(key);
+    assert.ok(packs.length > 0, "the plugin holds no pack");
+    for (const [lang, text] of packs) assert.equal(typeof text, "string", `${lang} pack lacks ${key}`);
+    assert.ok(packs.find(([lang]) => lang === "en")[1].includes(part), `${key}: ${packs.find(([lang]) => lang === "en")[1]}`);
+  }
 });
 
 // The login action asks the one question; the words of it are sections of the plugin's own id; a yes is kept and answers
@@ -59,6 +77,15 @@ test("DuckAi.TheLoginAskAsksTheNoticeAndAYesAnswersLoginOpened", async () => {
     assert.equal(asked.body, sentence("duck_ai.notice.body"));
     assert.deepEqual(asked.choices.map((choice) => choice.id), ["yes", "no"]);
     assert.deepEqual(asked.choices.map((choice) => choice.label), [sentence("duck_ai.notice.yes"), sentence("duck_ai.notice.no")]);
+    // The notice says the four facts: the public page with no account, the prompts going to the site under its terms, the terms'
+    // ban on automated querying, and that nothing here avoids a limit; every word of the question is a section of the plugin's own
+    // prompt file, none missing.
+    for (const section of ["duck_ai.notice.title", "duck_ai.notice.body", "duck_ai.notice.yes", "duck_ai.notice.no"]) {
+      assert.notEqual(sentence(section), "", `${section} is missing`);
+    }
+    for (const fact of ["no account", "privacy terms", "automated", "limit"]) {
+      assert.ok(`${asked.title} ${asked.body}`.includes(fact), `the notice does not say: ${fact}`);
+    }
     duck.engine.answerDialog(asked.id, "yes");
     const outcome = (await login).body;
     const kept = { answer: await duck.engine.kvRead("duck_ai", "notice_answer"), version: await duck.engine.kvRead("duck_ai", "notice_version") };
@@ -76,32 +103,6 @@ test("DuckAi.TheLoginAskAsksTheNoticeAndAYesAnswersLoginOpened", async () => {
   });
   assert.equal(no.kept.value, "no");
   assert.notEqual(no.outcome.code, "login_opened");
-});
-
-// Every word of the question is a section of the plugin's own prompt file.
-test("DuckAi.TheNoticeIsAskedInThePluginsOwnSections", () => {
-  for (const section of ["duck_ai.notice.title", "duck_ai.notice.body", "duck_ai.notice.yes", "duck_ai.notice.no",
-    "duck_ai.limit", "duck_ai.challenge"]) {
-    assert.notEqual(sentence(section), "", `${section} is missing`);
-  }
-  // The notice says the four facts: the public page with no account, the prompts going to the site under its terms, the terms'
-  // ban on automated querying, and that nothing here avoids a limit.
-  const text = ["duck_ai.notice.title", "duck_ai.notice.body"].map(sentence).join(" ");
-  for (const fact of ["no account", "privacy terms", "automated", "limit"]) {
-    assert.ok(text.includes(fact), `the notice does not say: ${fact}`);
-  }
-});
-
-// The account's name and its three notices are keys of the plugin's own packs, held in every language the packs hold; the
-// English words say what each state means.
-test("DuckAi.TheAccountsNameAndNoticesAreKeysOfThePluginsPacks", () => {
-  const words = { web_duck_ai__display_name: "Duck.ai", web_duck_ai__needs_notice: "notice", web_duck_ai__no_browser: "browser helper", web_duck_ai__ready: "on for the web command" };
-  for (const [key, part] of Object.entries(words)) {
-    const packs = packWords(key);
-    assert.ok(packs.length > 0, "the plugin holds no pack");
-    for (const [lang, text] of packs) assert.equal(typeof text, "string", `${lang} pack lacks ${key}`);
-    assert.ok(packs.find(([lang]) => lang === "en")[1].includes(part), `${key}: ${packs.find(([lang]) => lang === "en")[1]}`);
-  }
 });
 
 // Until the notice is answered yes the plugin brings no route; the ask is answered, with none. After a yes it brings one route
@@ -176,6 +177,24 @@ test("DuckAi.TheRoutesAreServed", async () => {
   const ids = wanted.map((model) => model.id);
   assert.ok(ids.includes("gpt-6-luna"));
   assert.ok(!ids.includes("gpt-4o-mini"), "a model never seen to search is not listed");
+
+  // Each `[duck-ai-*]` section of the plugin's config/models.ini rates its name for `web` and not for `chat`: a section's name is
+  // on its header line and its ratings on its `fitness` line.
+  let rated = 0;
+  let inDuckSection = false;
+  let section = "";
+  for (const line of readFileSync(join(pluginFolder, "config", "models.ini"), "utf8").split(/\r?\n/)) {
+    if (line.startsWith("[")) {
+      section = line;
+      inDuckSection = line.startsWith("[duck-ai-");
+      if (inDuckSection) rated += 1;
+      continue;
+    }
+    if (!inDuckSection || !line.startsWith("fitness")) continue;
+    assert.ok(line.includes("web:"), `${section} is not rated for web: ${line}`);
+    assert.ok(!line.includes("chat:"), `${section} is rated for chat: ${line}`);
+  }
+  assert.ok(rated > 0, "models.ini names no Duck.ai route");
 });
 
 // The notice now also says a Gemma route's searches leave Tinfoil for DuckDuckGo's search, and its yes is the standing consent. A

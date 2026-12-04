@@ -13,7 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { fixture, models, startDuck } from "./duck_world.mjs";
+import { fixture, models, sentence, startDuck } from "./duck_world.mjs";
 
 const REPLY = fixture("reply.sse.txt");
 const CONT = fixture("gemma_continuation.sse.txt");
@@ -82,8 +82,37 @@ function payloadOf(script) {
 /** The text of the turn's pieces, joined. */
 const spoken = (ended) => ended.pieces.join("");
 
+/** Plays one more turn on an open plugin: the page loads, sends @p pieces as the stream's chunks and ends its run; answers the
+ *  turn's end once its session is closed. */
+async function playTurn(duck, pieces) {
+  const at = duck.browser.opens.length;
+  const scripts = duck.browser.scripts.length;
+  const done = duck.engine.post(turnOf());
+  await duck.opened(at + 1);
+  const session = duck.browser.opens[at].session;
+  duck.loaded(session);
+  await duck.ran(scripts + 1);
+  head(duck, session, 1, 200);
+  for (const piece of pieces) chunk(duck, session, 1, piece);
+  duck.done(session, 1);
+  const ended = await done;
+  await duck.closed(at + 1);
+  return ended;
+}
+
+// The site's lines as the page forwards them.
+const assistant = (message) => "data: " + JSON.stringify({ action: "success", role: "assistant", model: "m", message }) + "\n\n";
+const result = (urls) => "data: " + JSON.stringify({ action: "success", role: "tool-invocation", state: "result", toolCallId: "c",
+  result: "TOOL-RESULT-TEXT", data: { version: 1, urls } }) + "\n\n";
+const call = (query) => "data: " + JSON.stringify({ action: "success", role: "tool-invocation", state: "call", toolCallId: "c",
+  toolName: "WebSearch", toolArguments: JSON.stringify({ query }) }) + "\n\n";
+const site = (n) => `https://site${n}.test/page`;
+const DONE = "data: [DONE]\n\n";
+
 // A turn opens a page for the turn, runs the page script once the page has loaded, and ends with the reply the stream carried,
-// each piece sent as it came; a title and a ping are heartbeats with no text; the session is closed at the end.
+// each piece sent as it came; a title and a ping are heartbeats with no text; the session is closed at the end. The same reading
+// holds for every way the stream may arrive: split anywhere, with a line the plugin does not know, with the site's error, with its
+// tool objects, with its citations and the sources the site named.
 test("DuckAi.ATurnStreamsTheReply", async () => {
   await withDuck(async (duck) => {
     const cut = Math.floor(REPLY.length / 3);
@@ -104,6 +133,93 @@ test("DuckAi.ATurnStreamsTheReply", async () => {
     assert.ok(!ended.body.error);
     await duck.closed(1);
     assert.equal(duck.browser.closes.length, 1, "the session is closed when the turn ends");
+
+    // A chunk that ends in the middle of a line is held until the rest comes: any split of the stream reads the same.
+    for (const at of [7, 40, Math.floor(REPLY.length / 2), REPLY.length - 3]) {
+      const split = await playTurn(duck, [REPLY.slice(0, at), REPLY.slice(at)]);
+      assert.equal(split.body.content, "Hello, world", `a cut at ${at} reads differently`);
+      assert.ok(!split.body.error, `a cut at ${at}: ${JSON.stringify(split.body)}`);
+    }
+
+    // A line the plugin does not know is passed over, and the lines around it still read.
+    const unknown = await playTurn(duck, [assistant("a"), 'data: {"action":"newthing","x":1}\n\n', "retry: 1000\n\n", assistant("b"), DONE]);
+    assert.equal(unknown.body.content, "ab");
+    assert.equal(unknown.body.finish_reason, "stop");
+
+    // An error line of the site carries its own code, which the turn names when it ends on it.
+    const refused = await playTurn(duck, [assistant("Part"), 'data: {"action":"error","type":"ERR_INVALID_VQD"}\n\n']);
+    assert.ok(refused.body.error.includes("ERR_INVALID_VQD"), JSON.stringify(refused.body));
+
+    // A marker `<citation src="N"></citation>` becomes `[N]`, N counting the turn's URLs from 1 across every search in arrival
+    // order (two searches: five and four); the text ends with the cited sources, numbered as cited, each its URL where the site
+    // named no title, under the plugin's own word for the list; an uncited URL is not listed. A marker may arrive split.
+    const word = sentence("duck_ai.sources");
+    assert.notEqual(word, "", "the plugin's book has no word for the list of sources");
+    const cited = await playTurn(duck, [
+      call("one"), result([site(1), site(2), site(3), site(4), site(5)]), call("two"), result([site(6), site(7), site(8), site(9)]),
+      assistant('Alpha <citation src="1"></citation> beta <citation src="2"></cita'), assistant('tion> gamma <citation src="'),
+      assistant('9"></citation>.'), DONE,
+    ]);
+    const text = cited.body.content;
+    assert.ok(text.startsWith("Alpha [1] beta [2] gamma [9]."), text);
+    assert.ok(!text.includes("<citation"), text);
+    const list = text.indexOf(word);
+    assert.ok(list >= 0, `the list has no heading of the plugin's word: ${text}`);
+    const tail = text.slice(list);
+    const first = tail.indexOf("[1] https://site1.test/page");
+    const second = tail.indexOf("[2] https://site2.test/page");
+    const ninth = tail.indexOf("[9] https://site9.test/page");
+    assert.ok(first >= 0 && second >= 0 && ninth >= 0, tail);
+    assert.ok(first < second && second < ninth, tail);
+    for (const uncited of ["site3.test", "site4.test", "site5.test", "site6.test", "site7.test", "site8.test"]) {
+      assert.ok(!text.includes(uncited), `${uncited} is listed and never cited`);
+    }
+
+    // A marker whose number has no URL is dropped from the text, with one line of the plugin's log that names the number; the
+    // markers with a URL beside it stay.
+    duck.engine.logStart();
+    const dropped = await playTurn(duck, [result([site(1), site(2)]), assistant('X <citation src="1"></citation> Y <citation src="5"></citation> Z'), DONE]);
+    const droppedText = dropped.body.content;
+    assert.ok(!droppedText.includes("<citation"), droppedText);
+    assert.ok(!droppedText.includes("[5]"), `a marker with no URL was kept: ${droppedText}`);
+    assert.ok(droppedText.includes("[1]"), droppedText);
+    assert.ok(!droppedText.includes("site2.test"));
+    const warned = (await duck.engine.logTake()).filter((line) => line.includes("[WARN ") && line.includes("cites source 5"));
+    assert.equal(warned.length, 1, warned.join(" | "));
+
+    // A `role: "source"` object gives its URL a title and a site: a cited URL with one is listed by them, then its address. Over
+    // the recorded stream of the resumed answer: the citations 1, 3 and 3 list the first and the third URL; the second is never
+    // cited, so it is not listed.
+    const resumed = await playTurn(duck, [RESUMED]);
+    const titled = resumed.body.content;
+    assert.ok(!titled.includes("<citation"), titled);
+    assert.ok(titled.includes("Anthropic mathematician proves Riemann hypothesis"), titled);
+    assert.ok(titled.includes("Scientific American"), titled);
+    assert.ok(titled.includes("proof of the Riemann hypothesis"), titled);
+    assert.ok(titled.includes("Wikipedia"), titled);
+    assert.ok(!titled.includes("npr.org"), `the second URL is never cited: ${titled}`);
+    assert.ok(!titled.includes("Jensen Huang"), titled);
+    assert.ok(titled.includes("https://www.scientificamerican.com"), `a URL with a title is listed by the title and its address: ${titled}`);
+    assert.ok(titled.indexOf("[1] ") >= 0 && titled.lastIndexOf("[3] ") > titled.indexOf("[1] "), titled);
+    assert.equal(resumed.body.finish_reason, "stop");
+  });
+});
+
+// The site's own tool objects (the call and its result, with whatever text they carry) never become text: the reply's text is the
+// assistant's alone.
+test("DuckAi.TheSitesOwnToolObjectsNeverBecomeText", async () => {
+  await withDuck(async (duck) => {
+    const { done, session } = await opening(duck);
+    head(duck, session, 1, 200);
+    for (const piece of [call("SECRET-QUERY"), result([site(1), site(2)]), assistant("Answer"), DONE]) chunk(duck, session, 1, piece);
+    duck.done(session, 1);
+    const ended = await done;
+    assert.equal(ended.body.content, "Answer");
+    assert.equal(spoken(ended), "Answer");
+    for (const tool of ["SECRET-QUERY", "TOOL-RESULT-TEXT", "WebSearch", "site1.test"]) {
+      assert.ok(!ended.body.content.includes(tool), `${tool} reached the text`);
+    }
+    assert.equal(ended.body.finish_reason, "stop");
   });
 });
 
@@ -135,6 +251,7 @@ test("DuckAi.ALimitEndsTheTurnWithItsRetryTime", async () => {
     assert.ok(ended.body.error);
     assert.ok(ended.body.limit, JSON.stringify(ended.body));
     assert.equal(ended.body.retry_after_s, 120);
+    assert.ok(ended.body.error.includes(sentence("duck_ai.limit")), `the limit is not told in the plugin's own words: ${ended.body.error}`);
     assert.equal(duck.browser.scripts.length, 1, "a limit was retried");
     assert.equal(duck.browser.opens.length, 1);
   });
@@ -150,6 +267,7 @@ test("DuckAi.AChallengeIsToldAndNotRetried", async () => {
     const ended = await done;
     assert.ok(ended.body.error);
     assert.ok(!ended.body.limit, "a challenge is not a limit");
+    assert.ok(ended.body.error.includes(sentence("duck_ai.challenge")), `the challenge is not told in the plugin's own words: ${ended.body.error}`);
     assert.equal(duck.browser.scripts.length, 1, "a challenge was retried");
   });
 });

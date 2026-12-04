@@ -34,18 +34,6 @@ export const packWords = (key) => readdirSync(join(pluginFolder, "localization")
 /** The plugin's models file, read. */
 export const models = () => JSON.parse(readFileSync(join(pluginFolder, "models.json"), "utf8")).models;
 
-/** An engine with the plugin loaded and nothing else played; answers the engine. A load that fails leaves no engine behind. */
-export async function loadPlugin() {
-  const engine = await caseEngine();
-  try {
-    await engine.load({ folder: pluginFolder });
-    return engine;
-  } catch (failure) {
-    engine.stop();
-    throw failure;
-  }
-}
-
 /**
  * The plugin loaded with a browser played by the case: the pages it opens, the scripts it runs in them and the pages it closes
  * are kept, and the case sends the page's news (`loaded`, `emit`, `done`, `gone`). @p kv seeds the plugin's key-value area before
