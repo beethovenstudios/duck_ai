@@ -1,6 +1,10 @@
 {
     "web": {
         "web_duck_ai__proof_timeout": "Duck.ai: 応答を待つ時間(ミリ秒)",
-        "web_duck_ai__proof_timeout_help": "Duck.ai のターンが、ページが要求を証明して応答するまで待つ時間です。この時間を過ぎるとターンは終わります。次にプラグインが起動したときから有効です。"
+        "web_duck_ai__proof_timeout_help": "Duck.ai のターンが、ページが要求を証明して応答するまで待つ時間です。この時間を過ぎるとターンは終わります。次にプラグインが起動したときから有効です。",
+        "web_duck_ai__display_name": "Duck.ai",
+        "web_duck_ai__needs_notice": "Duck.ai は、お知らせを読んで同意するまでオフです。「ログイン」を押すとお知らせを読めます。",
+        "web_duck_ai__no_browser": "Duck.ai にはブラウザーヘルパーが必要ですが、このマシンでは起動できないため、ルートは提供されません。",
+        "web_duck_ai__ready": "Duck.ai は web コマンドで有効です。アカウントは使用しません。"
     }
 }

@@ -1,6 +1,10 @@
 {
     "web": {
         "web_duck_ai__proof_timeout": "Duck.ai: Wartezeit auf eine Antwort (Millisekunden)",
-        "web_duck_ai__proof_timeout_help": "Wie lange ein Duck.ai-Zug wartet, bis die Seite ihre Anfrage belegt und antwortet, bevor der Zug endet. Gilt ab dem nächsten Start des Plugins."
+        "web_duck_ai__proof_timeout_help": "Wie lange ein Duck.ai-Zug wartet, bis die Seite ihre Anfrage belegt und antwortet, bevor der Zug endet. Gilt ab dem nächsten Start des Plugins.",
+        "web_duck_ai__display_name": "Duck.ai",
+        "web_duck_ai__needs_notice": "Duck.ai ist aus, bis Sie seinen Hinweis gelesen und akzeptiert haben. Drücken Sie Anmelden, um den Hinweis zu lesen.",
+        "web_duck_ai__no_browser": "Duck.ai braucht den Browser-Helfer, der auf diesem Rechner nicht starten kann, und bietet daher keine Route an.",
+        "web_duck_ai__ready": "Duck.ai ist für den Web-Befehl aktiv. Es wird kein Konto verwendet."
     }
 }

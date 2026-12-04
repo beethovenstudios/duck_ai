@@ -1,6 +1,10 @@
 {
     "web": {
         "web_duck_ai__proof_timeout": "Duck.ai: how long to wait for an answer (milliseconds)",
-        "web_duck_ai__proof_timeout_help": "How long a Duck.ai turn waits for the page to prove its request and answer before the turn ends. Takes effect at the plugin's next start."
+        "web_duck_ai__proof_timeout_help": "How long a Duck.ai turn waits for the page to prove its request and answer before the turn ends. Takes effect at the plugin's next start.",
+        "web_duck_ai__display_name": "Duck.ai",
+        "web_duck_ai__needs_notice": "Duck.ai is off until you read its notice and accept it. Press Log in to read the notice.",
+        "web_duck_ai__no_browser": "Duck.ai needs the browser helper, which cannot start on this machine, so it offers no route.",
+        "web_duck_ai__ready": "Duck.ai is on for the web command. No account is used."
     }
 }

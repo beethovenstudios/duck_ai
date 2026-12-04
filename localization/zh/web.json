@@ -1,6 +1,10 @@
 {
     "web": {
         "web_duck_ai__proof_timeout": "Duck.ai:等待回答的时间(毫秒)",
-        "web_duck_ai__proof_timeout_help": "Duck.ai 一轮请求等待页面证明请求并给出回答的时间,超过后该轮结束。下次启动插件时生效。"
+        "web_duck_ai__proof_timeout_help": "Duck.ai 一轮请求等待页面证明请求并给出回答的时间,超过后该轮结束。下次启动插件时生效。",
+        "web_duck_ai__display_name": "Duck.ai",
+        "web_duck_ai__needs_notice": "在您阅读并接受 Duck.ai 的须知之前，它处于关闭状态。点击“登录”即可阅读须知。",
+        "web_duck_ai__no_browser": "Duck.ai 需要浏览器助手，但它无法在这台机器上启动，因此不提供任何路由。",
+        "web_duck_ai__ready": "Duck.ai 已用于 web 命令。不使用任何账户。"
     }
 }

@@ -1,6 +1,10 @@
 {
     "web": {
         "web_duck_ai__proof_timeout": "Duck.ai: tiempo de espera de una respuesta (milisegundos)",
-        "web_duck_ai__proof_timeout_help": "Cuánto espera un turno de Duck.ai a que la página pruebe su petición y responda antes de que el turno termine. Se aplica en el próximo inicio del plugin."
+        "web_duck_ai__proof_timeout_help": "Cuánto espera un turno de Duck.ai a que la página pruebe su petición y responda antes de que el turno termine. Se aplica en el próximo inicio del plugin.",
+        "web_duck_ai__display_name": "Duck.ai",
+        "web_duck_ai__needs_notice": "Duck.ai está desactivado hasta que lea su aviso y lo acepte. Pulse Iniciar sesión para leer el aviso.",
+        "web_duck_ai__no_browser": "Duck.ai necesita el ayudante de navegador, que no puede iniciarse en este equipo, así que no ofrece ninguna ruta.",
+        "web_duck_ai__ready": "Duck.ai está activo para el comando web. No se usa ninguna cuenta."
     }
 }

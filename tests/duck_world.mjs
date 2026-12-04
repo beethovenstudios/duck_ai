@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +29,9 @@ export function sentence(id) {
   const to = from < 0 ? -1 : text.indexOf("</p>", from);
   return to < 0 ? "" : text.slice(from + 3, to);
 }
+
+/** The words each language pack of the plugin holds under @p key: [language, text] pairs (text undefined: the pack lacks the key). */
+export const packWords = (key) => readdirSync(join(pluginFolder, "localization")).map((lang) => [lang, JSON.parse(readFileSync(join(pluginFolder, "localization", lang, "web.json"), "utf8")).web?.[key]]);
 
 /** The plugin's models file, read. */
 export const models = () => JSON.parse(readFileSync(join(pluginFolder, "models.json"), "utf8")).models;

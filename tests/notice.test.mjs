@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { models, sentence, startDuck } from "./duck_world.mjs";
+import { models, packWords, sentence, startDuck } from "./duck_world.mjs";
 
 /** What a person who answered yes to the current notice has kept. */
 const ACCEPTED = { notice_answer: "yes", notice_version: "2" };
@@ -36,14 +36,15 @@ test("DuckAi.TheStatusSaysTheNoticeIsOwedAndOffersTheLoginAction", async () => {
   assert.equal(owed.login, true, JSON.stringify(owed));
   assert.equal(owed.install, false);
   assert.equal(owed.refresh, false);
-  assert.notEqual(owed.display_name ?? "", "");
-  assert.equal(typeof owed.notice, "string", JSON.stringify(owed));
-  assert.notEqual(owed.notice, "");
+  assert.equal(owed.state, "consent_owed", JSON.stringify(owed));
+  assert.equal(owed.display_name, "web_duck_ai__display_name");
+  assert.deepEqual(owed.notice, [{ key: "web_duck_ai__needs_notice" }], JSON.stringify(owed));
 
-  // After a yes the login action is gone and the notice is another sentence.
+  // After a yes the login action is gone, the account is ready and the notice is another key.
   const ready = await withDuck({ kv: ACCEPTED }, status);
   assert.equal(ready.login, false, JSON.stringify(ready));
-  assert.notEqual(ready.notice, owed.notice);
+  assert.equal(ready.state, "ready", JSON.stringify(ready));
+  assert.deepEqual(ready.notice, [{ key: "web_duck_ai__ready" }], JSON.stringify(ready));
 });
 
 // The login action asks the one question; the words of it are sections of the plugin's own id; a yes is kept and answers
@@ -80,7 +81,7 @@ test("DuckAi.TheLoginAskAsksTheNoticeAndAYesAnswersLoginOpened", async () => {
 // Every word of the question is a section of the plugin's own prompt file.
 test("DuckAi.TheNoticeIsAskedInThePluginsOwnSections", () => {
   for (const section of ["duck_ai.notice.title", "duck_ai.notice.body", "duck_ai.notice.yes", "duck_ai.notice.no",
-    "duck_ai.needs_notice", "duck_ai.no_browser", "duck_ai.ready", "duck_ai.limit", "duck_ai.challenge"]) {
+    "duck_ai.limit", "duck_ai.challenge"]) {
     assert.notEqual(sentence(section), "", `${section} is missing`);
   }
   // The notice says the four facts: the public page with no account, the prompts going to the site under its terms, the terms'
@@ -88,6 +89,18 @@ test("DuckAi.TheNoticeIsAskedInThePluginsOwnSections", () => {
   const text = ["duck_ai.notice.title", "duck_ai.notice.body"].map(sentence).join(" ");
   for (const fact of ["no account", "privacy terms", "automated", "limit"]) {
     assert.ok(text.includes(fact), `the notice does not say: ${fact}`);
+  }
+});
+
+// The account's name and its three notices are keys of the plugin's own packs, held in every language the packs hold; the
+// English words say what each state means.
+test("DuckAi.TheAccountsNameAndNoticesAreKeysOfThePluginsPacks", () => {
+  const words = { web_duck_ai__display_name: "Duck.ai", web_duck_ai__needs_notice: "notice", web_duck_ai__no_browser: "browser helper", web_duck_ai__ready: "on for the web command" };
+  for (const [key, part] of Object.entries(words)) {
+    const packs = packWords(key);
+    assert.ok(packs.length > 0, "the plugin holds no pack");
+    for (const [lang, text] of packs) assert.equal(typeof text, "string", `${lang} pack lacks ${key}`);
+    assert.ok(packs.find(([lang]) => lang === "en")[1].includes(part), `${key}: ${packs.find(([lang]) => lang === "en")[1]}`);
   }
 });
 
@@ -108,6 +121,8 @@ test("DuckAi.RoutesAreOfferedOnlyAfterTheNoticeIsAccepted", async () => {
     assert.equal(offered[at].model, model.id);
     assert.equal(offered[at].checked, true);
     assert.equal(offered[at].keeps_conversation, false);
+    assert.equal(offered[at].label, model.label, "the route answers the model's label from models.json");
+    assert.ok(!offered[at].setting, "a route made from the model list names no setting");
   });
 });
 
@@ -129,17 +144,19 @@ test("DuckAi.AfterAYesTheRoutesAppearWithNoRestart", async () => {
 test("DuckAi.WhereTheHelperCannotStartNoRouteIsOffered", async () => {
   const without = await withDuck({ kv: ACCEPTED, helper: false }, async (duck) => ({ routes: await routes(duck), status: await status(duck) }));
   assert.equal(without.routes.length, 0);
-  assert.notEqual(without.status.notice ?? "", "");
+  assert.equal(without.status.state, "not_installed", JSON.stringify(without.status));
+  assert.deepEqual(without.status.notice, [{ key: "web_duck_ai__no_browser" }]);
 
   const withHelper = await withDuck({ kv: ACCEPTED }, status);
-  assert.notEqual(without.status.notice, withHelper.notice);
+  assert.equal(withHelper.state, "ready");
+  assert.notDeepEqual(without.status.notice, withHelper.notice);
 });
 
 // With no route at all the account still shows its notice: the status of a plugin with no route is answered.
 test("DuckAi.WithNoRouteTheEndpointsPanelStillShowsThePluginsNotice", async () => {
   const shown = await withDuck({ helper: false }, status);
-  assert.notEqual(shown.notice ?? "", "", JSON.stringify(shown));
-  assert.notEqual(shown.display_name ?? "", "");
+  assert.deepEqual(shown.notice, [{ key: "web_duck_ai__needs_notice" }], JSON.stringify(shown));
+  assert.equal(shown.display_name, "web_duck_ai__display_name");
 });
 
 // A Duck.ai route takes the served form (the route answer's default: no `tool_form` member), serves the operator of the web seat
