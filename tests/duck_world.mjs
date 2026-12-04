@@ -2,13 +2,11 @@
 // what the C++ cases of the plugin held in their own host double.
 // SPDX-License-Identifier: Apache-2.0
 
-import { spawn } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
-import { createInterface } from "node:readline";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { beethoven } from "./beethoven.mjs";
+import { caseEngine } from "./beethoven.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -38,7 +36,7 @@ export const models = () => JSON.parse(readFileSync(join(pluginFolder, "models.j
 
 /** An engine with the plugin loaded and nothing else played; answers the engine. A load that fails leaves no engine behind. */
 export async function loadPlugin() {
-  const engine = await beethoven();
+  const engine = await caseEngine();
   try {
     await engine.load({ folder: pluginFolder });
     return engine;
@@ -48,38 +46,17 @@ export async function loadPlugin() {
   }
 }
 
-/** The turn a case posts is the web role's: the run mode's own subject (command and role "plugin_run") holds no network, and the page
- *  a turn opens is a network call of its subject. The frame names the command and role the case plays, as the run mode allows. */
-function asWebTurn(line) {
-  const frame = JSON.parse(line);
-  if (frame.do !== "post") return line;
-  return JSON.stringify({ command: "web", role: "user", ...frame });
-}
-
-/** The run mode over a child process, like the helper's own transport, but with the line writer kept so a case can say what the
- *  helper has no word for: the news of a page (`do browser`). */
-function wireOverProcess() {
-  const program = process.env.BVN_BEETHOVEN || "beethoven-server";
-  const child = spawn(program, ["--plugin-run"], { stdio: ["pipe", "pipe", "inherit"] });
-  const lines = createInterface({ input: child.stdout });
-  let closed = false;
-  child.stdin.on("error", () => {}); // the engine leaving first is no fault of the case
-  return {
-    send: (line) => { if (!closed) child.stdin.write(asWebTurn(line) + "\n"); },
-    onLine: (callback) => lines.on("line", callback),
-    close: () => { closed = true; child.stdin.end(); },
-    kill: () => child.kill(),
-  };
-}
-
 /**
  * The plugin loaded with a browser played by the case: the pages it opens, the scripts it runs in them and the pages it closes
  * are kept, and the case sends the page's news (`loaded`, `emit`, `done`, `gone`). @p kv seeds the plugin's key-value area before
  * it loads. Answers { engine, browser, dialogs, page, ... }.
  */
 export async function startDuck({ kv = {}, helper = true } = {}) {
-  const wire = wireOverProcess();
-  const engine = await beethoven({ transport: wire });
+  const engine = await caseEngine();
+  // The turn a case posts is the web role's: the run mode's own subject (command and role "plugin_run") holds no network, and the
+  // page a turn opens is a network call of its subject.
+  const post = engine.post;
+  engine.post = (turn, agent, key) => post(turn, agent, key, { command: "web", role: "user" });
   const browser = { opens: [], scripts: [], closes: [], admits: [] };
   engine.onExit("browser", (frame) => {
     const kept = { open: browser.opens, script: browser.scripts, close: browser.closes, admit: browser.admits }[frame.op];
@@ -95,7 +72,7 @@ export async function startDuck({ kv = {}, helper = true } = {}) {
     engine.stop();
     throw failure;
   }
-  const say = (frame) => wire.send(JSON.stringify({ do: "browser", ...frame }));
+  const say = (frame) => engine.say({ do: "browser", ...frame });
   return {
     engine,
     browser,
