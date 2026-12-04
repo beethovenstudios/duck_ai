@@ -72,31 +72,6 @@ function wireOverProcess() {
   };
 }
 
-/** How long a case waits for the plugin before it fails: the helper's own bound. */
-const BOUND_MS = Number(process.env.BVN_RUN_BOUND_MS ?? 20000);
-
-/** Answers once @p predicate holds; it is asked again each time @p watchers is told. A guard bounds the wait, never a clock the
- *  case waits out. */
-function until(watchers, predicate, what, onLate, ms = BOUND_MS) {
-  return new Promise((resolve, reject) => {
-    if (predicate()) {
-      resolve();
-      return;
-    }
-    const timer = setTimeout(() => {
-      onLate(); // a wrong world fails the case and lets the engine go: nothing keeps the test process alive
-      reject(new Error(`${what} did not happen within ${ms} ms`));
-    }, ms);
-    timer.unref();
-    watchers.push(() => {
-      if (!predicate()) return false;
-      clearTimeout(timer);
-      resolve();
-      return true;
-    });
-  });
-}
-
 /**
  * The plugin loaded with a browser played by the case: the pages it opens, the scripts it runs in them and the pages it closes
  * are kept, and the case sends the page's news (`loaded`, `emit`, `done`, `gone`). @p kv seeds the plugin's key-value area before
@@ -105,13 +80,11 @@ function until(watchers, predicate, what, onLate, ms = BOUND_MS) {
 export async function startDuck({ kv = {}, helper = true } = {}) {
   const wire = wireOverProcess();
   const engine = await beethoven({ transport: wire });
-  const watchers = [];
-  const told = () => { for (let at = watchers.length - 1; at >= 0; at -= 1) if (watchers[at]()) watchers.splice(at, 1); };
   const browser = { opens: [], scripts: [], closes: [], admits: [] };
   engine.onExit("browser", (frame) => {
     const kept = { open: browser.opens, script: browser.scripts, close: browser.closes, admit: browser.admits }[frame.op];
     kept?.push(frame);
-    queueMicrotask(told);
+    queueMicrotask(engine.poke);
     return { ok: true };
   });
   try {
@@ -129,9 +102,9 @@ export async function startDuck({ kv = {}, helper = true } = {}) {
     /** The questions the plugin posted (the engine's own notices, in order). */
     dialogs: engine.dialogs,
     /** Answers once the plugin has opened @p count pages / run @p count scripts / closed @p count pages / asked @p count dialogs. */
-    opened: (count) => until(watchers, () => browser.opens.length >= count, `${count} page(s) opened`, () => engine.stop()),
-    ran: (count) => until(watchers, () => browser.scripts.length >= count, `${count} script(s) run`, () => engine.stop()),
-    closed: (count) => until(watchers, () => browser.closes.length >= count, `${count} page(s) closed`, () => engine.stop()),
+    opened: (count) => engine.changed(() => browser.opens.length >= count, `${count} page(s) opened`),
+    ran: (count) => engine.changed(() => browser.scripts.length >= count, `${count} script(s) run`),
+    closed: (count) => engine.changed(() => browser.closes.length >= count, `${count} page(s) closed`),
     asked: (count) => engine.awaitDialogs(count),
     /** The page news the browser would send. */
     loaded: (session, status = 200) => say({ session, loaded: { status, url: "https://duck.ai/" } }),
