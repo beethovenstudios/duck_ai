@@ -2,7 +2,7 @@
   "manifest": 1,
   "id": "duck_ai",
   "name": "Duck.ai",
-  "version": "1.0.2",
+  "version": "0.0.0-PROTOTYPE-DO NOT CHANGE",
   "api": 1,
   "entry": "main.js",
   "memory_mb": 64,
